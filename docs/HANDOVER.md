@@ -517,11 +517,18 @@ the Supabase project is in `ap-southeast-1` and every request makes at
 least one round trip to it. Every secret is `sync: false`: Render asks for
 the value once and stores it, and no value is ever written into the file.
 
-The seven to set are `SUPABASE_DB_URL` (session pooler, port 5432, not
+The six to set are `SUPABASE_DB_URL` (session pooler, port 5432, not
 6543), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, and for the
 sheet `GOOGLE_SA_JSON` and `SHEET_ID`. Without the last two the app runs
 and only Sync sheet stops working. `DEMO_PASSWORD` is not among them: it is
 used by the verification scripts, not by the app.
+
+`GOOGLE_SA_JSON` takes either a path to the service-account key or the key
+itself. A path is convenient on a laptop, where the file sits in a folder,
+and useless on a host, where there is no folder and the only way to hand a
+secret to the process is an environment variable. `sheets.service()` reads
+the value, treats it as JSON if it starts with a brace and as a path
+otherwise, and says which it decided when neither works.
 
 Docker was considered and deferred. It would buy reproducibility, which
 pinning already buys more cheaply, and it buys nothing on scale here

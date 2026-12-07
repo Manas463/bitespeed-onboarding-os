@@ -38,13 +38,43 @@ RISK_COLOURS = {
 
 
 def service():
+    """Authenticate to Sheets.
+
+    GOOGLE_SA_JSON holds either a path to the service-account key file or the
+    key itself. A path is the convenient thing on a laptop, where the file is
+    sitting in a folder. It is useless on a host, where there is no folder to
+    put it in and the only way to hand a secret to the process is an
+    environment variable. Accepting both means the same variable works in
+    both places and nobody has to remember which.
+    """
     s = load()
-    if not s.google_sa_json or not os.path.exists(s.google_sa_json):
+    raw = (s.google_sa_json or "").strip()
+    if not raw:
         raise RuntimeError(
-            f"GOOGLE_SA_JSON points at {s.google_sa_json!r}, which is not there. "
-            f"See docs/SETUP.md part 2.")
-    creds = service_account.Credentials.from_service_account_file(
-        s.google_sa_json, scopes=SCOPES)
+            "GOOGLE_SA_JSON is not set, so the sheet cannot be reached. "
+            "Set it to the service-account key, or to a path to it. "
+            "See docs/SETUP.md part 2.")
+
+    if raw.startswith("{"):
+        try:
+            info = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            # Nearly always a half-pasted key. Say so rather than letting a
+            # json error surface with no idea which variable it came from.
+            raise RuntimeError(
+                f"GOOGLE_SA_JSON starts like JSON but does not parse: {exc}. "
+                f"Paste the whole key file, braces included."
+            ) from None
+        creds = service_account.Credentials.from_service_account_info(
+            info, scopes=SCOPES)
+    elif os.path.exists(raw):
+        creds = service_account.Credentials.from_service_account_file(
+            raw, scopes=SCOPES)
+    else:
+        raise RuntimeError(
+            f"GOOGLE_SA_JSON is neither a key nor a path to one: it reads "
+            f"{raw[:40]!r}, and no file is there. See docs/SETUP.md part 2.")
+
     return build("sheets", "v4", credentials=creds, cache_discovery=False)
 
 
