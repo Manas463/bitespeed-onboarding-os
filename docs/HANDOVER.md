@@ -475,6 +475,59 @@ builds forward. A sparkline is drawn only once there are two points.
 functions produce correct markup from real data. Nobody has signed in and
 driven the chat panel or an upload by hand.
 
+## 11a. Deploying it
+
+The app is stateless. Everything it knows is in Supabase; the only things
+it writes to disk are `.cache`, which holds LLM responses and can be thrown
+away, and a temp file during an upload that is deleted in a `finally`. So
+it can run as several instances behind a load balancer without any further
+work.
+
+**Connections are pooled.** `db.connect()` keeps the signature it always
+had, but it now hands out a connection from a `ConnectionPool` rather than
+opening one. Opening one to Supabase costs a TCP round trip, a TLS
+handshake and Postgres authentication: measured from a laptop that was
+680-1430 ms, paid on every single request, and a page making three calls
+paid it three times. The pool pays it once.
+
+`max_size` is 5 and deliberately small. These connections go through the
+Supabase session pooler, where a connection is held for as long as the
+client holds it, and that ceiling is shared with migrations, scripts and
+the SQL editor. A web service that grabs twenty locks everybody else out.
+`DB_POOL_MIN` and `DB_POOL_MAX` override both.
+
+The pool checks a connection is alive before handing it out. That costs one
+extra round trip, which is around 150 ms from a laptop in India to a
+Supabase project in Singapore and a couple of milliseconds from a host in
+the same region. It is worth it either way: a pooled connection outlives
+the request that used it, so without the check a network blip surfaces to
+somebody as an error they cannot act on.
+
+**`/healthz` touches the database.** A process that is up and cannot reach
+Postgres is not healthy, it is only running, and a health check that says
+otherwise will keep a broken instance in the load balancer.
+
+**Everything is pinned.** `requirements.txt` holds exact versions and
+`.python-version` holds 3.14.5. An unpinned requirement means the thing
+deployed in three months is not the thing that was tested.
+
+**`render.yaml` declares the service**, so the setup is a file to read
+rather than a sequence of clicks to remember. Region is Singapore because
+the Supabase project is in `ap-southeast-1` and every request makes at
+least one round trip to it. Every secret is `sync: false`: Render asks for
+the value once and stores it, and no value is ever written into the file.
+
+The seven to set are `SUPABASE_DB_URL` (session pooler, port 5432, not
+6543), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, and for the
+sheet `GOOGLE_SA_JSON` and `SHEET_ID`. Without the last two the app runs
+and only Sync sheet stops working. `DEMO_PASSWORD` is not among them: it is
+used by the verification scripts, not by the app.
+
+Docker was considered and deferred. It would buy reproducibility, which
+pinning already buys more cheaply, and it buys nothing on scale here
+because the app is already stateless. What limits scale is measured in
+[SCALE.md](SCALE.md) and is database-shaped.
+
 ## 12. What is not built
 
 - **No company branding.** The UI is deliberately neutral; all colour and
