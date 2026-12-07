@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onboarding OS</title>
+<style>
+/* ===========================================================================
+   BRANDING — everything company-specific is in this block.
+   Swap these six values and the whole interface re-skins.
+   =========================================================================== */
+:root {
+  --brand-name: "Onboarding OS";
+  --accent:      #2f6df6;
+  --accent-soft: #eaf1ff;
+  --ink:         #10131a;
+  --muted:       #667085;
+  --line:        #e4e7ec;
+  --bg:          #fbfcfd;
+  --panel:       #ffffff;
+
+  --red:    #d92d20;  --red-bg:    #fef3f2;
+  --amber:  #b54708;  --amber-bg:  #fffaeb;
+  --green:  #027a48;  --green-bg:  #ecfdf3;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+}
+button { font: inherit; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+
+/* ---------------------------------------------------------------- shell */
+header {
+  display: flex; align-items: center; gap: 18px;
+  padding: 0 22px; height: 56px;
+  background: var(--panel); border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 20;
+}
+.logo { font-weight: 650; letter-spacing: -.01em; }
+.logo::after { content: var(--brand-name); }
+nav { display: flex; gap: 2px; margin-left: 10px; }
+nav button {
+  background: none; border: 0; padding: 7px 13px; border-radius: 7px;
+  color: var(--muted); font-weight: 500;
+}
+nav button:hover { background: var(--bg); color: var(--ink); }
+nav button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.spacer { flex: 1; }
+
+/* The playbook is the one screen that only ever explains. It is reference,
+   not work, so it gets the mark reference always gets rather than a slot in
+   the run of tabs. */
+.info {
+  width: 30px; height: 30px; flex: none; display: grid; place-items: center;
+  background: none; border: 1px solid var(--line); border-radius: 50%;
+  color: var(--muted);
+}
+.info:hover { background: var(--bg); color: var(--ink); border-color: var(--muted); }
+.info.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+/* Who you are and signing out are the same subject, so they are one
+   control. Two buttons side by side implied two unrelated things. */
+.account { position: relative; }
+.account > button {
+  display: flex; align-items: center; gap: 9px;
+  background: none; border: 0; padding: 5px 8px; border-radius: 8px;
+}
+.account > button:hover { background: var(--bg); }
+.account > button svg { color: var(--muted); transition: transform .12s ease; }
+.account > button.open svg { transform: rotate(180deg); }
+.avatar {
+  width: 27px; height: 27px; flex: none; display: grid; place-items: center;
+  border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+  font-weight: 650; font-size: 11.5px; letter-spacing: .02em;
+}
+.who { text-align: right; line-height: 1.25; font-size: 12.5px; }
+.who b { display: block; font-weight: 600; }
+.who span { color: var(--muted); }
+
+.menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
+  min-width: 212px; padding: 5px;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 10px 28px rgba(16, 24, 40, .14);
+}
+.menu .mhead { padding: 8px 10px 9px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.menu .mhead b { display: block; font-size: 13px; }
+.menu .mhead span { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+.menu button {
+  display: block; width: 100%; text-align: left;
+  background: none; border: 0; padding: 8px 10px; border-radius: 7px;
+  color: var(--ink); font-weight: 550;
+}
+.menu button:hover { background: var(--bg); }
+
+/* Two readings of one list. A segmented control says that plainly; two
+   tabs said they were different screens. */
+.viewhead { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 3px; }
+.seg {
+  display: flex; gap: 2px; padding: 3px; margin-left: auto;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 9px;
+}
+.seg button {
+  background: none; border: 0; padding: 5px 13px; border-radius: 6px;
+  color: var(--muted); font-weight: 550; font-size: 12.5px; white-space: nowrap;
+}
+.seg button:hover { color: var(--ink); }
+.seg button.on {
+  background: var(--panel); color: var(--ink);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .07);
+}
+.seg button .n { color: var(--muted); font-weight: 500; }
+.seg button.on .n { color: var(--accent); }
+
+main { padding: 24px; max-width: 1500px; margin: 0 auto; }
+h2 { font-size: 19px; margin: 0 0 3px; letter-spacing: -.01em; }
+.sub { color: var(--muted); margin: 0 0 18px; font-size: 13px; }
+
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 11px; padding: 17px; margin-bottom: 14px;
+}
+
+/* ---------------------------------------------------------------- bits */
+.pill {
+  display: inline-block; padding: 1.5px 8px; border-radius: 20px;
+  font-size: 11.5px; font-weight: 600; white-space: nowrap;
+}
+.Red   { background: var(--red-bg);   color: var(--red); }
+.Amber { background: var(--amber-bg); color: var(--amber); }
+.Green { background: var(--green-bg); color: var(--green); }
+.flag {
+  display: inline-block; background: var(--red-bg); color: var(--red);
+  padding: 1px 7px; border-radius: 5px; font-size: 11.5px;
+  font-weight: 600; margin: 1px 3px 1px 0;
+}
+.muted { color: var(--muted); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--muted); font-weight: 600;
+  padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:hover { background: var(--bg); }
+tbody tr.clickable { cursor: pointer; }
+
+.btn {
+  background: var(--accent); color: #fff; border: 0;
+  padding: 8px 15px; border-radius: 8px; font-weight: 600;
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.ghost { background: none; color: var(--muted); border: 1px solid var(--line); }
+.btn.sm { padding: 5px 11px; font-size: 13px; }
+
+input[type=text], input[type=password], input[type=date], select, textarea {
+  width: 100%; padding: 9px 11px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--panel);
+}
+textarea { resize: vertical; min-height: 110px; }
+label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 0 0 5px; }
+.row { display: grid; gap: 12px; margin-bottom: 12px; }
+.row.two { grid-template-columns: 1fr 1fr; }
+.row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+/* ---------------------------------------------------------------- login */
+#login {
+  max-width: 370px; margin: 13vh auto; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 13px; padding: 30px;
+}
+#login h1 { font-size: 21px; margin: 0 0 22px; letter-spacing: -.02em; }
+#login h1::before { content: var(--brand-name); }
+.err { color: var(--red); font-size: 13px; margin-top: 11px; min-height: 18px; }
+
+/* ---------------------------------------------------------------- drawer */
+#drawer {
+  position: fixed; inset: 0 0 0 auto; width: min(680px, 94vw);
+  background: var(--panel); border-left: 1px solid var(--line);
+  box-shadow: -18px 0 50px rgba(16,19,26,.12);
+  overflow-y: auto; padding: 22px; z-index: 40;
+}
+.backdrop { position: fixed; inset: 0; background: rgba(16,19,26,.22); z-index: 35; }
+.hide { display: none !important; }
+
+.kv { display: grid; grid-template-columns: 170px 1fr; gap: 3px 14px; font-size: 13px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+
+/* ---------------------------------------------------------------- proposals */
+.prop {
+  border: 1px solid var(--line); border-radius: 9px;
+  padding: 13px; margin-bottom: 10px;
+}
+.prop.on { border-color: var(--accent); background: var(--accent-soft); }
+.prop .chg { font-weight: 600; }
+.prop .was { color: var(--muted); text-decoration: line-through; font-weight: 400; }
+.quote {
+  border-left: 3px solid var(--line); padding: 2px 0 2px 11px;
+  color: var(--muted); font-style: italic; margin: 7px 0;
+}
+.warn {
+  background: var(--amber-bg); color: var(--amber); padding: 8px 11px;
+  border-radius: 7px; font-size: 12.5px; margin-top: 8px;
+}
+.ask {
+  background: var(--accent-soft); border-radius: 9px;
+  padding: 12px 14px; margin-bottom: 10px;
+}
+.ask b { display: block; margin-bottom: 3px; }
+
+/* ---------------------------------------------------------------- dashboard */
+.panel-h {
+  display: flex; align-items: baseline; gap: 10px;
+  margin: 22px 0 10px; font-size: 13px; font-weight: 650;
+}
+.panel-h span { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(228px, 1fr)); }
+.kpi {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 11px; padding: 14px 15px;
+}
+.kpi .lab { font-size: 12.5px; color: var(--muted); line-height: 1.35; min-height: 34px; }
+.kpi .big { font-size: 27px; font-weight: 650; letter-spacing: -.02em; margin: 6px 0 1px; }
+.kpi .big small { font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.kpi .val { font-size: 12.5px; font-weight: 600; }
+.kpi .tgt { font-size: 11.5px; color: var(--muted); margin-top: 7px;
+            border-top: 1px solid var(--line); padding-top: 7px;
+            display: flex; justify-content: space-between; gap: 8px; }
+.kpi.good .big { color: var(--green); }
+.kpi.bad  .big { color: var(--red); }
+.spark { display: block; margin-top: 8px; }
+.delta { font-weight: 600; }
+.delta.up   { color: var(--green); }
+.delta.down { color: var(--red); }
+.delta.flat { color: var(--muted); }
+
+/* ---------------------------------------------------------------- escalations */
+.rung {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 21px; height: 21px; border-radius: 6px; font-size: 11.5px;
+  font-weight: 700; background: var(--accent-soft); color: var(--accent);
+}
+tr.unack td { background: var(--red-bg); }
+tr.unack:hover td { background: #fdeceb; }
+.ack-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green); margin-right: 6px; vertical-align: 1px;
+}
+.bar {
+  display: flex; flex-wrap: wrap; gap: 9px; align-items: center;
+  margin-bottom: 14px;
+}
+.chip {
+  border: 1px solid var(--line); background: var(--panel);
+  border-radius: 20px; padding: 5px 13px; font-size: 12.5px; color: var(--muted);
+}
+.chip b { color: var(--ink); }
+.chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.chip.alert { background: var(--red-bg); border-color: #f7c3bd; color: var(--red); }
+.chip.alert b { color: var(--red); }
+/* ---------------------------------------------------------------- ask */
+/* Mounted on the body, not inside a tab, so switching screens never
+   unmounts it and the conversation survives the walk. */
+#chat { position: fixed; right: 20px; bottom: 20px; z-index: 45; }
+#chatFab {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--accent); color: #fff; border: 0;
+  padding: 11px 17px; border-radius: 26px; font-weight: 600;
+  box-shadow: 0 6px 22px rgba(47,109,246,.3); margin-left: auto;
+}
+#chatFab.on { background: var(--ink); box-shadow: 0 4px 14px rgba(16,19,26,.22); }
+#chatPanel {
+  position: absolute; right: 0; bottom: 56px;
+  width: min(430px, calc(100vw - 32px));
+  max-height: min(620px, calc(100vh - 130px));
+  display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 13px; box-shadow: 0 18px 50px rgba(16,19,26,.17);
+  overflow: hidden;
+}
+#chatPanel header {
+  display: flex; align-items: baseline; gap: 9px;
+  padding: 12px 14px; border-bottom: 1px solid var(--line);
+  background: var(--panel); font-size: 13px; flex: none;
+}
+#chatPanel header .muted { font-size: 11.5px; }
+#chatPanel .icon {
+  background: none; border: 0; color: var(--muted);
+  font-size: 15px; line-height: 1; padding: 3px 7px; border-radius: 6px;
+}
+#chatPanel .icon:hover { background: var(--bg); color: var(--ink); }
+#askOut { flex: 1; overflow-y: auto; padding: 14px; }
+#chatPanel footer {
+  display: flex; gap: 8px; align-items: flex-end;
+  padding: 11px 12px; border-top: 1px solid var(--line); flex: none;
+}
+#askBox {
+  min-height: 0; height: 38px; max-height: 120px; padding: 9px 11px;
+  resize: none;
+}
+#askStatus { padding: 0 13px 9px; font-size: 11.5px; }
+#askStatus:empty { display: none; }
+
+.msg {
+  border-radius: 11px; padding: 9px 12px; margin-bottom: 9px;
+  font-size: 13px; line-height: 1.5; max-width: 92%;
+}
+.msg.me   { background: var(--accent); color: #fff; margin-left: auto;
+            border-bottom-right-radius: 3px; }
+.msg.bot  { background: var(--bg); border: 1px solid var(--line);
+            border-bottom-left-radius: 3px; }
+.msg.bot.thinking, .msg.bot.empty { color: var(--muted); }
+.msg.bot.err { background: var(--red-bg); border-color: #f7c3bd; color: var(--red); }
+.msg details { margin-top: 9px; }
+.msg details summary { color: var(--muted); font-size: 12px; cursor: pointer; }
+.msg .ask { margin-top: 7px; font-size: 12px; }
+.msg .src { font-size: 11.5px; margin-top: 8px;
+            border-top: 1px solid var(--line); padding-top: 7px; }
+
+@media (max-width: 760px) {
+  .row.two, .row.three { grid-template-columns: 1fr; }
+  main { padding: 16px; }
+  #chat { right: 14px; bottom: 14px; }
+  #chatPanel { max-height: calc(100vh - 110px); }
+}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h1></h1>
+  <div class="row"><div>
+    <label>Email</label>
+    <input id="email" type="text" autocomplete="username" placeholder="you@company">
+  </div></div>
+  <div class="row"><div>
+    <label>Password</label>
+    <input id="password" type="password" autocomplete="current-password">
+  </div></div>
+  <button class="btn" style="width:100%" onclick="signIn()">Sign in</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<div id="app" class="hide">
+  <header>
+    <div class="logo"></div>
+    <nav id="tabs"></nav>
+    <div class="spacer"></div>
+    <button class="btn ghost sm" id="syncBtn" onclick="syncSheet()"
+            title="Read edits from the sheet, then write our state back">Sync sheet</button>
+    <button type="button" class="info" id="infoBtn" data-tab="playbook"
+            onclick="go('playbook')"
+            title="Playbook: what each flag means, who it goes to and by when"
+            aria-label="Playbook">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+           stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4"/><path d="M8 4.9v.1"/>
+      </svg>
+    </button>
+    <div class="account" id="account">
+      <button type="button" id="accountBtn" onclick="toggleAccount()"
+              aria-haspopup="true" aria-expanded="false">
+        <span class="avatar" id="whoInitials"></span>
+        <span class="who"><b id="whoName"></b><span id="whoRole"></span></span>
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor"
+             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 3.5 5 7l3.5-3.5"/></svg>
+      </button>
+      <div class="menu hide" id="accountMenu"></div>
+    </div>
+  </header>
+  <main id="view"></main>
+</div>
+
+<div id="backdrop" class="backdrop hide" onclick="closeDrawer()"></div>
+<div id="drawer" class="hide"></div>
+
+<script>
+const S = { token: null, me: null, tab: 'today', fields: [], rows: [] };
+
+// The sheet and the app are two windows on the same record. Syncing reads
+// what people typed into the sheet first, then writes our state back - in
+// that order, or a push would overwrite the edit it was about to read.
+async function syncSheet() {
+  const b = document.getElementById('syncBtn');
+  b.disabled = true; const was = b.textContent; b.textContent = 'Syncing...';
+  try {
+    const r = await api('/api/sync', { method: 'POST' });
+    const inn = r.pulled.applied, held = r.pulled.queued, out = r.pushed.cells;
+    b.textContent = `${inn} in / ${held} held / ${out} out`;
+    setTimeout(() => { b.textContent = was; b.disabled = false; }, 4000);
+    go(S.tab);
+  } catch (e) {
+    b.textContent = 'Sync failed'; b.disabled = false;
+    setTimeout(() => { b.textContent = was; }, 4000);
+  }
+}
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, {
+    ...opts,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}),
+      ...(opts.headers || {}),
+    },
+  });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || r.statusText);
+  return body;
+}
+
+/* ---------------------------------------------------------------- auth */
+async function signIn() {
+  const err = document.getElementById('loginErr');
+  err.textContent = '';
+  try {
+    const out = await api('/api/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: document.getElementById('email').value.trim(),
+        password: document.getElementById('password').value,
+      }),
+    });
+    S.token = out.access_token;
+    sessionStorage.setItem('tok', S.token);
+    await start();
+  } catch (e) { err.textContent = e.message; }
+}
+
+function signOut() {
+  S.token = null;
+  sessionStorage.removeItem('tok');
+  location.reload();
+}
+
+async function start() {
+  S.me = await api('/api/me');
+  document.getElementById('login').classList.add('hide');
+  document.getElementById('app').classList.remove('hide');
+
+  const initials = S.me.full_name.split(/\s+/).filter(Boolean)
+    .slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  document.getElementById('whoInitials').textContent = initials;
+  document.getElementById('whoName').textContent = S.me.full_name;
+  document.getElementById('whoRole').textContent = S.me.role.replace(/_/g, ' ');
+  document.getElementById('accountMenu').innerHTML = `
+    <div class="mhead">
+      <b>${esc(S.me.email)}</b>
+      <span>${esc(S.me.role.replace(/_/g, ' '))} · ${S.me.accounts} accounts
+        · clock ${esc(S.me.clock)}</span>
+    </div>
+    <button type="button" onclick="signOut()">Sign out</button>`;
+
+  // The order is the working day. Dashboard answers "how are we doing" and
+  // Escalations answers "what is on fire", which is what somebody opening
+  // this at 9am needs before anything else. The Tracker is the book, and
+  // Today is a reading of that same book, so it is a switch inside the
+  // Tracker rather than a tab of its own. Update is what you do at the end
+  // of the day, after the rest has been read. Admin follows it because it
+  // is the founder's own screen and belongs at the end of their row.
+  const tabs = [['dash', 'Dashboard'], ['escalations', 'Escalations'],
+                ['tracker', 'Tracker'], ['update', 'Update']];
+  if (S.me.role === 'founder') tabs.push(['admin', 'Admin']);
+  document.getElementById('tabs').innerHTML = tabs.map(([k, l]) =>
+    `<button data-tab="${k}" onclick="go('${k}')">${l}</button>`).join('');
+
+  mountChat();
+  go('dash');
+}
+
+let ACCOUNT_OPEN = false;
+
+function toggleAccount(force) {
+  ACCOUNT_OPEN = force === undefined ? !ACCOUNT_OPEN : force;
+  document.getElementById('accountMenu').classList.toggle('hide', !ACCOUNT_OPEN);
+  const b = document.getElementById('accountBtn');
+  b.classList.toggle('open', ACCOUNT_OPEN);
+  b.setAttribute('aria-expanded', ACCOUNT_OPEN ? 'true' : 'false');
+}
+
+// A menu that stays open after you have clicked past it is a bug people
+// report as "the page is stuck".
+document.addEventListener('click', e => {
+  if (ACCOUNT_OPEN && !e.target.closest('#account')) toggleAccount(false);
+});
+
+function go(tab) {
+  S.tab = tab;
+  toggleAccount(false);
+  // Matched on the attribute rather than on `nav button`, because the
+  // playbook's mark is in the header and not in the nav.
+  document.querySelectorAll('[data-tab]').forEach(b =>
+    b.classList.toggle('on', b.dataset.tab === tab));
+  ({ today: today, escalations: escalations, dash: dash, tracker: tracker,
+     update: update, playbook: playbook, admin: admin })[tab]();
+}
+
+
+/* ---------------------------------------------------------------- ask */
+// Everything here is scoped in SQL. The answer carries back which scope
+// produced it, and that is shown, because "nothing matched" and "that is not
+// yours to see" must not look the same to the person asking.
+// Ask is not a place you go, it is a thing you do while looking at
+// something else. The question people actually have is "why is this one
+// red", asked with the red row in front of them, so the box follows them
+// across tabs instead of making them leave the screen that prompted it.
+//
+// Mounted once outside #view, so a tab change never touches it and the
+// conversation survives.
+const ASK_HISTORY = [];
+let CHAT_OPEN = false;
+
+function mountChat() {
+  if (document.getElementById('chat')) return;
+  const el = document.createElement('div');
+  el.id = 'chat';
+  el.innerHTML = `
+    <button id="chatFab" type="button" onclick="toggleChat()" aria-label="Ask a question">
+      <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 11.5a1.8 1.8 0 0 1-1.8 1.8H6.4L3 16.7V4.3A1.8 1.8 0 0 1 4.8 2.5h10.4A1.8 1.8 0 0 1 17 4.3z"/>
+      </svg>
+      <span>Ask</span>
+    </button>
+    <div id="chatPanel" class="hide">
+      <header>
+        <b>Ask</b>
+        <span class="muted" id="chatScope"></span>
+        <span class="spacer"></span>
+        <button type="button" class="icon" onclick="reindex()"
+          title="Make everything written since the last run searchable">↻</button>
+        <button type="button" class="icon" onclick="toggleChat()" title="Minimise">—</button>
+      </header>
+      <div id="askOut"></div>
+      <footer>
+        <textarea id="askBox" rows="1" placeholder="Why is BS-TRIAL-021 blocked?"></textarea>
+        <button class="btn sm" id="askBtn" onclick="sendAsk()">Send</button>
+      </footer>
+      <div class="muted" id="askStatus"></div>
+    </div>`;
+  document.body.appendChild(el);
+  document.getElementById('chatScope').textContent =
+    `${S.me.accounts} accounts in scope`;
+  // Enter sends, shift+enter makes a new line, which is what every other
+  // chat box in the world does.
+  const box = document.getElementById('askBox');
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAsk(); }
+  });
+  box.addEventListener('input', () => {
+    box.style.height = 'auto';
+    box.style.height = Math.min(box.scrollHeight, 120) + 'px';
+  });
+  renderAsk();
+}
+
+function toggleChat() {
+  CHAT_OPEN = !CHAT_OPEN;
+  document.getElementById('chatPanel').classList.toggle('hide', !CHAT_OPEN);
+  document.getElementById('chatFab').classList.toggle('on', CHAT_OPEN);
+  if (CHAT_OPEN) document.getElementById('askBox').focus();
+}
+
+function uploadCard() {
+  return `
+    <div class="card">
+      <h3 style="margin-top:0">Add a file</h3>
+      <p class="sub">A recording, a deck, a transcript, a signed SOW. It becomes
+        searchable here, and anything it says about the account comes back as
+        proposals you accept or reject. Founder only.</p>
+      <div class="row">
+        <div>
+          <label>Account</label>
+          <select id="upAccount"></select>
+        </div>
+        <div>
+          <label>File</label>
+          <input type="file" id="upFile"
+                 accept=".txt,.md,.srt,.vtt,.pdf,.docx,.csv,.xlsx,.mp3,.m4a,.wav,.mp4,.png,.jpg,.jpeg">
+        </div>
+      </div>
+      <button class="btn" id="upBtn" onclick="sendUpload()">Read it</button>
+      <span class="muted" style="margin-left:10px" id="upStatus"></span>
+    </div>`;
+}
+
+async function sendAsk() {
+  const box = document.getElementById('askBox');
+  const btn = document.getElementById('askBtn');
+  const status = document.getElementById('askStatus');
+  const question = box.value.trim();
+  if (!question) return;
+  btn.disabled = true; status.textContent = 'Thinking…';
+  // Show the question straight away. A chat that goes blank for six seconds
+  // reads as broken.
+  ASK_HISTORY.push({ question, pending: true });
+  box.value = ''; box.style.height = 'auto';
+  renderAsk();
+  try {
+    const out = await api('/api/ask', {
+      method: 'POST', body: JSON.stringify({ question }) });
+    ASK_HISTORY[ASK_HISTORY.length - 1] = out;
+  } catch (e) {
+    ASK_HISTORY[ASK_HISTORY.length - 1] = { question, error: e.message };
+  } finally {
+    btn.disabled = false; status.textContent = '';
+    renderAsk();
+  }
+}
+
+// Oldest first, newest at the bottom, scrolled to. The scope line stays on
+// every answer: "nothing matched" and "that is not yours to see" must not
+// look the same, and in a chat the temptation to drop that line is highest.
+function renderAsk() {
+  const out = document.getElementById('askOut');
+  if (!out) return;
+  out.innerHTML = ASK_HISTORY.map(a => `
+    <div class="msg me">${esc(a.question)}</div>
+    ${a.pending ? '<div class="msg bot thinking">Thinking…</div>' :
+      a.error ? `<div class="msg bot err">${esc(a.error)}</div>` : `
+    <div class="msg bot">
+      <div style="white-space:pre-wrap">${esc(a.answer)}</div>
+      ${(a.chunks || []).length ? `
+        <details>
+          <summary>${a.chunks.length} passage${a.chunks.length === 1 ? '' : 's'} used</summary>
+          ${a.chunks.map(c => `
+            <div class="ask">
+              <b>${esc(c.source_ref)}</b>
+              <span class="muted">${esc(c.kind)}${c.author ? ' · ' + esc(c.author) : ''}
+                · ${esc(c.occurred_on)} · similarity ${esc(c.similarity)}</span>
+              <div style="margin-top:4px">${esc(c.content)}</div>
+            </div>`).join('')}
+        </details>` : '<div class="muted src">No passages matched.</div>'}
+      <div class="muted src">
+        Answered for ${esc(a.scope.who)} (${esc(a.scope.role.replace(/_/g, ' '))}),
+        over ${esc(a.scope.accounts)} accounts${a.scope.account_filter
+          ? ', narrowed to ' + esc(a.scope.account_filter) : ''}.
+      </div>
+    </div>`}`).join('') ||
+    `<div class="msg bot empty">Ask about any account you can see. The answer
+      comes from the tracker and from what people wrote, and it tells you
+      which accounts it was allowed to read.</div>`;
+  out.scrollTop = out.scrollHeight;
+}
+
+async function reindex() {
+  const status = document.getElementById('askStatus');
+  status.textContent = 'Indexing…';
+  try {
+    const r = await api('/api/reindex', { method: 'POST' });
+    status.textContent = `${r.added} new, ${r.total} searchable`;
+  } catch (e) { status.textContent = e.message; }
+}
+
+async function sendUpload() {
+  const btn = document.getElementById('upBtn');
+  const status = document.getElementById('upStatus');
+  const input = document.getElementById('upFile');
+  if (!input.files.length) { status.textContent = 'Pick a file first'; return; }
+  const fd = new FormData();
+  fd.append('file', input.files[0]);
+  fd.append('account_id', document.getElementById('upAccount').value);
+  btn.disabled = true;
+  status.textContent = 'Reading… audio and scanned pages take a minute.';
+  try {
+    const r = await fetch('/api/upload', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + S.token }, body: fd });
+    const out = await r.json();
+    if (!r.ok) throw new Error(out.detail || 'Upload failed');
+    status.textContent = out.status === 'already ingested'
+      ? `Already read on an earlier upload (${out.filename}).`
+      : `${out.modality}, ${out.passages} passages, ${out.chunks} searchable.`;
+    renderProposals(out);
+  } catch (e) { status.textContent = e.message; }
+  finally { btn.disabled = false; }
+}
+
+/* ---------------------------------------------------------------- today */
+// Today is the book filtered to what needs attention, so it is a reading of
+// the Tracker rather than a screen beside it. Kept as its own function
+// because it is its own query and its own columns; the Tracker chooses
+// between the two.
+async function today() { return tracker('today'); }
+
+async function trackerToday() {
+  const d = await api('/api/day');
+  TRACKER_COUNTS.today = d.rows.length;
+  TRACKER_COUNTS.book = d.total;
+
+  // The number worth watching is the one on the right: accounts that need
+  // nothing. A list of problems always looks the same length.
+  return `
+    <p class="sub">
+      ${d.rows.length} of ${d.total} accounts need something ·
+      <b>${d.on_plan} on plan</b> · clock ${esc(S.me.clock)}
+    </p>
+    <div class="card">
+      <table>
+        <thead><tr>
+          <th>Priority</th><th>Account</th><th>Next action</th>
+          <th>Stuck at</th><th>Held by</th><th>Risk</th>
+        </tr></thead>
+        <tbody>${d.rows.map(r => `
+          <tr class="clickable" onclick="openAccount('${esc(r.account_id)}')">
+            <td><b>${esc(r.priority)}</b></td>
+            <td>${esc(r.brand)}<div class="mono muted">${esc(r.account_id)}</div></td>
+            <td>${esc(r.next_action)}</td>
+            <td>${esc(r.stuck_at ?? '')}</td>
+            <td class="muted">${esc(r.stuck_with ?? '')}</td>
+            <td><span class="pill ${esc(r.risk)}">${esc(r.risk)}</span></td>
+          </tr>`).join('') ||
+          '<tr><td colspan="6" class="muted">Nothing outstanding.</td></tr>'}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+/* ---------------------------------------------------------------- escalations */
+// The ladder. Detection already existed as ten computed flags; what was
+// missing was a screen where a flag has a name against it and somebody can
+// say "mine". Grouped by rung rather than by account, because the question
+// an on-call asks is "what is mine", not "what is wrong with BS-TRIAL-021".
+const MANUAL_TRIGGERS = { customer_concern: 'Customer raised a concern',
+                          founder_tagged:   'Founder tagged in a customer group' };
+let ESC_MINE = false;
+
+async function escalations() {
+  const v = document.getElementById('view');
+  v.innerHTML = '<p class="sub">Loading…</p>';
+  const d = await api('/api/escalations' + (ESC_MINE ? '?mine=true' : ''));
+  const t = d.tally;
+
+  // Rungs in ladder order, each a block. An empty rung is not drawn: a
+  // ladder that always shows twelve headings reads as twelve problems.
+  const byRung = {};
+  d.rows.forEach(r => (byRung[r.rung] = byRung[r.rung] || []).push(r));
+
+  v.innerHTML = `
+    <h2>Escalations</h2>
+    <p class="sub">Every live flag, routed to a named person. Opened and cleared
+      automatically; the two a person reports are raised by hand.</p>
+
+    <div class="bar">
+      <span class="chip"><b>${t.open}</b> open</span>
+      <span class="chip ${t.unacknowledged > 0 ? 'alert' : ''}"><b>${t.unacknowledged}</b> unacknowledged</span>
+      <span class="chip"><b>${t.mine}</b> assigned to me</span>
+      <span class="chip"><b>₹${lakh(t.value_at_risk)}L</b> at risk</span>
+      <span class="chip ${d.on_call ? '' : 'alert'}">on call:
+        <b>${d.on_call ? esc(d.on_call) : 'nobody'}</b></span>
+      <span class="spacer"></span>
+      <button class="btn sm ${ESC_MINE ? '' : 'ghost'}"
+        onclick="ESC_MINE=!ESC_MINE;escalations()">${ESC_MINE ? 'Showing mine' : 'Show only mine'}</button>
+      <button class="btn ghost sm" onclick="raiseBox()">Raise one</button>
+    </div>
+    ${d.on_call ? '' : `<div class="warn">No on-call is set for today, so every
+      rung that routes to the on-call desk has fallen back to the founder.
+      ${S.me.role === 'founder' ? 'Set a rota in Admin.' : ''}</div>`}
+    <div id="raiseHere"></div>
+    ${Object.keys(byRung).sort((a, b) => a - b).map(k => rungBlock(byRung[k])).join('') ||
+      '<div class="card muted">Nothing open. Either everything is on plan or the sync has not run.</div>'}`;
+}
+
+function rungBlock(rows) {
+  const r0 = rows[0];
+  const val = rows.reduce((s, r) => s + Number(r.plan_value || 0), 0);
+  return `
+    <div class="panel-h">
+      <span class="rung">${r0.rung}</span> ${esc(r0.label || r0.trigger_key)}
+      <span>→ ${esc(r0.routes_to)} · ${esc(r0.due_within)} · ${rows.length}
+        account${rows.length === 1 ? '' : 's'} · ₹${lakh(val)}L</span>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table><thead><tr>
+        <th>Account</th><th>Assigned to</th><th>Age</th>
+        <th>Next action</th><th>Risk</th><th style="text-align:right">Status</th>
+      </tr></thead><tbody>
+      ${rows.map(r => `
+        <tr class="${r.acknowledged_at ? '' : 'unack'}">
+          <td class="clickable" onclick="openAccount('${esc(r.account_id)}')">
+            ${esc(r.brand)}<div class="mono muted">${esc(r.account_id)}</div>
+            ${r.note ? `<div class="muted" style="font-size:12px">${esc(r.note)}</div>` : ''}</td>
+          <td>${esc(r.assignee || 'unassigned')}
+            <div class="muted" style="font-size:11.5px">${esc((r.assignee_role || '').replace(/_/g, ' '))}</div></td>
+          <td>${r.age_days} d${r.overdue ? ' <span class="flag">overdue</span>' : ''}</td>
+          <td style="max-width:260px">${esc(r.next_action || '')}</td>
+          <td><span class="pill ${esc(r.risk)}">${esc(r.risk)}</span></td>
+          <td style="text-align:right;white-space:nowrap">
+            ${r.acknowledged_at
+              ? `<span class="ack-dot"></span><span class="muted">${esc(r.acknowledged_by_name || 'acknowledged')}</span>`
+              : `<button class="btn sm" onclick="ackEsc('${r.escalation_id}')">Acknowledge</button>`}
+            ${r.manual
+              ? ` <button class="btn ghost sm" onclick="resolveEsc('${r.escalation_id}')">Resolve</button>`
+              : ''}
+          </td>
+        </tr>`).join('')}
+      </tbody></table>
+    </div>`;
+}
+
+async function ackEsc(id) {
+  const note = prompt('Acknowledging this. Anything to record? (optional)') ?? '';
+  await api(`/api/escalation/${id}/ack`, {
+    method: 'POST', body: JSON.stringify({ note }) });
+  escalations();
+}
+
+// Only hand-raised rungs get a Resolve button. A flag-backed escalation
+// clears when its flag clears, and a button here would let somebody dismiss
+// a red account without changing anything about it.
+async function resolveEsc(id) {
+  const reason = prompt('What resolved it?');
+  if (!reason || !reason.trim()) return;
+  await api(`/api/escalation/${id}/resolve`, {
+    method: 'POST', body: JSON.stringify({ reason }) });
+  escalations();
+}
+
+async function raiseBox() {
+  if (!S.rows.length) S.rows = (await api('/api/tracker')).rows;
+  document.getElementById('raiseHere').innerHTML = `
+    <div class="card">
+      <div class="row three">
+        <div><label>Account</label><select id="rsAcct">${S.rows.map(r =>
+          `<option value="${esc(r.account_id)}">${esc(r.brand)} · ${esc(r.account_id)}</option>`).join('')}</select></div>
+        <div><label>What happened</label><select id="rsTrig">${
+          Object.entries(MANUAL_TRIGGERS).map(([k, l]) =>
+            `<option value="${k}">${esc(l)}</option>`).join('')}</select></div>
+        <div><label>Note</label><input type="text" id="rsNote" placeholder="What was said, and by whom"></div>
+      </div>
+      <button class="btn" onclick="sendRaise()">Raise</button>
+      <button class="btn ghost" onclick="document.getElementById('raiseHere').innerHTML=''">Cancel</button>
+      <span class="muted" style="margin-left:10px" id="rsErr"></span>
+    </div>`;
+}
+
+async function sendRaise() {
+  const body = { account_id: document.getElementById('rsAcct').value,
+                 trigger_key: document.getElementById('rsTrig').value,
+                 note: document.getElementById('rsNote').value };
+  try {
+    await api('/api/escalation/raise', { method: 'POST', body: JSON.stringify(body) });
+    escalations();
+  } catch (e) { document.getElementById('rsErr').textContent = e.message; }
+}
+
+/* ---------------------------------------------------------------- dashboard */
+// Two panels, deliberately side by side. The first can be made to look good
+// by tidying the sheet; only the second moves when somebody works the list.
+// Stale records falling while accounts-on-plan stays flat means people are
+// cleaning the record rather than fixing the accounts, and that has to be
+// visible in one glance or the dashboard is helping to hide it.
+function lakh(v) { return (Number(v || 0) / 1e5).toFixed(2); }
+
+async function dash() {
+  const v = document.getElementById('view');
+  v.innerHTML = '<p class="sub">Loading…</p>';
+  const d = await api('/api/dashboard');
+
+  const series = {};
+  d.trend.forEach(t => (series[t.kpi_key] = series[t.kpi_key] || []).push(t));
+  const panel = p => d.kpis.filter(k => k.panel === p).map(k => kpiTile(k, series[k.kpi_key] || [])).join('');
+
+  v.innerHTML = `
+    <h2>Dashboard</h2>
+    <p class="sub">${d.scope === 'founder' ? 'The whole book' : 'Your accounts'} ·
+      clock ${esc(d.clock)} · every figure computed, none typed</p>
+
+    <div class="panel-h">Is the record true?
+      <span>Four measures of whether the tracker still describes the business</span></div>
+    <div class="kpis">${panel('record')}</div>
+
+    <div class="panel-h">Is the system used?
+      <span>The ones that only move when somebody works the list</span></div>
+    <div class="kpis">${panel('used')}</div>
+
+    <div class="panel-h">Where the money sits
+      <span>Weighted by rupees, so the largest exposure surfaces without a segment rule</span></div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table><thead><tr>
+        <th>Segment</th><th>Accounts</th><th>Still undecided</th>
+        <th>Book value</th><th>Unconverted</th>
+      </tr></thead><tbody>
+        ${d.exposure.map(e => `<tr>
+          <td><b>${esc(e.segment)}</b></td>
+          <td>${e.accounts}</td>
+          <td>${e.undecided}</td>
+          <td>₹${lakh(e.book_value)}L</td>
+          <td><b>₹${lakh(e.unconverted)}L</b></td>
+        </tr>`).join('')}
+      </tbody></table>
+    </div>`;
+}
+
+function kpiTile(k, hist) {
+  const n = Number(k.n || 0);
+  // "Good" is measured against the KPI's own direction, so a rising
+  // on-plan count and a falling stale count are both green.
+  const atTarget = k.direction === 'down' ? n === 0 : n > 0;
+  const pct = k.denominator ? Math.round(n / k.denominator * 100) : null;
+  const d = delta(hist, k.direction);
+  return `
+    <div class="kpi ${atTarget ? 'good' : (k.direction === 'down' && n > 0 ? 'bad' : '')}">
+      <div class="lab">${esc(k.label)}</div>
+      <div class="big">${n}${pct !== null ? ` <small>of ${k.denominator} · ${pct}%</small>` : ''}</div>
+      ${k.value_at_risk !== null && k.value_at_risk !== undefined
+        ? `<div class="val">₹${lakh(k.value_at_risk)}L</div>` : '<div class="val">&nbsp;</div>'}
+      ${spark(hist)}
+      <div class="tgt"><span>Target: ${esc(k.target)}</span>${d}</div>
+    </div>`;
+}
+
+// The trend is drawn only once there is a trend. A single snapshot plotted
+// as a line would imply a history the log cannot support: every imported row
+// carries the same observed date, so there is nothing before today to fold
+// back to. The series starts here and builds forward.
+function spark(hist) {
+  if (hist.length < 2) return '';
+  const vs = hist.map(h => Number(h.n || 0));
+  const lo = Math.min(...vs), hi = Math.max(...vs), span = (hi - lo) || 1;
+  const W = 190, H = 26;
+  const pts = vs.map((y, i) =>
+    `${(i / (vs.length - 1) * W).toFixed(1)},${(H - (y - lo) / span * H).toFixed(1)}`).join(' ');
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"
+    fill="none" aria-hidden="true"><polyline points="${pts}"
+    stroke="var(--accent)" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+
+function delta(hist, direction) {
+  if (hist.length < 2) return '<span class="delta flat">no trend yet</span>';
+  const a = Number(hist[0].n || 0), b = Number(hist[hist.length - 1].n || 0);
+  const diff = b - a;
+  if (diff === 0) return '<span class="delta flat">flat</span>';
+  const improving = direction === 'down' ? diff < 0 : diff > 0;
+  return `<span class="delta ${improving ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${diff} since ${esc(String(hist[0].as_of))}</span>`;
+}
+
+/* ---------------------------------------------------------------- tracker */
+const SHOWN = ['brand', 'segment', 'plan', 'trial_status', 'stage', 'stuck_at',
+               'stuck_with', 'go_live_readiness', 'record_confidence',
+               'day_of_trial', 'sla', 'risk', 'priority'];
+
+// One list, two readings. The whole book is what you audit; Today is the
+// slice of it that is asking for something. Splitting them into two tabs
+// said they were different data, which cost a click every time somebody
+// went from "what needs me" to "what is the full picture on this account".
+let TRACKER_VIEW = 'book';
+const TRACKER_COUNTS = { book: null, today: null };
+
+async function tracker(view) {
+  if (view) TRACKER_VIEW = view;
+  const v = document.getElementById('view');
+  v.innerHTML = '<p class="sub">Loading…</p>';
+  const body = TRACKER_VIEW === 'today' ? await trackerToday() : await trackerBook();
+  const n = k => TRACKER_COUNTS[k] === null ? '' : ` <span class="n">${TRACKER_COUNTS[k]}</span>`;
+  v.innerHTML = `
+    <div class="viewhead">
+      <h2>Tracker</h2>
+      <div class="seg" role="tablist">
+        <button role="tab" aria-selected="${TRACKER_VIEW === 'book'}"
+          class="${TRACKER_VIEW === 'book' ? 'on' : ''}"
+          onclick="tracker('book')">The whole book${n('book')}</button>
+        <button role="tab" aria-selected="${TRACKER_VIEW === 'today'}"
+          class="${TRACKER_VIEW === 'today' ? 'on' : ''}"
+          onclick="tracker('today')">Today${n('today')}</button>
+      </div>
+    </div>
+    ${body}`;
+}
+
+async function trackerBook() {
+  const d = await api('/api/tracker');
+  S.fields = d.fields; S.rows = d.rows;
+  TRACKER_COUNTS.book = d.rows.length;
+
+  const flags = f => Object.keys(f)
+    .filter(k => /^f\d+_/.test(k) && f[k])
+    .map(k => `<span class="flag">${esc(f[k])}</span>`).join('');
+
+  return `
+    <p class="sub">${d.rows.length} accounts you can see · every grey column is
+      computed, never typed</p>
+    <div class="card" style="overflow-x:auto">
+      <table>
+        <thead><tr>
+          <th>Account</th><th>Stage</th><th>Stuck at</th><th>Held by</th>
+          <th>Day</th><th>Confidence</th><th>Risk</th><th>Flags</th>
+        </tr></thead>
+        <tbody>${d.rows.map(r => `
+          <tr class="clickable" onclick="openAccount('${esc(r.account_id)}')">
+            <td>${esc(r.brand)}<div class="mono muted">${esc(r.account_id)}</div></td>
+            <td>${esc(r.stage)}</td>
+            <td>${esc(r.stuck_at ?? '')}</td>
+            <td class="muted">${esc(r.stuck_with ?? '')}</td>
+            <td>${esc(r.day_of_trial ?? '')}</td>
+            <td>${esc(r.record_confidence)}</td>
+            <td><span class="pill ${esc(r.risk)}">${esc(r.risk)}</span></td>
+            <td>${flags(r)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+/* ---------------------------------------------------------------- update */
+async function update() {
+  const v = document.getElementById('view');
+  const d = S.rows.length ? { rows: S.rows } : await api('/api/tracker');
+  S.rows = d.rows;
+
+  v.innerHTML = `
+    <h2>End of day update</h2>
+    <p class="sub">Write what happened. Nothing changes until you accept it.</p>
+    <div class="card">
+      <div class="row"><div>
+        <label>Account</label>
+        <select id="noteAccount">
+          ${d.rows.map(r => `<option value="${esc(r.account_id)}">
+            ${esc(r.brand)} — ${esc(r.account_id)}</option>`).join('')}
+        </select>
+      </div></div>
+      <div class="row"><div>
+        <label>What happened</label>
+        <textarea id="noteText" placeholder="WhatsApp number went live this morning. Dashboard still not set up — their IT lead is away. They've asked for five more days on the trial."></textarea>
+      </div></div>
+      <button class="btn" id="noteBtn" onclick="sendNote()">Read it</button>
+      <span class="muted" style="margin-left:10px" id="noteStatus"></span>
+    </div>
+    ${S.me.role === 'founder' ? uploadCard() : ''}
+    <div id="proposals"></div>`;
+
+  // A typed note and an uploaded file are the same path: text in, proposals
+  // out, nothing written until somebody accepts. They belong on one screen,
+  // and they share the one proposals area below.
+  if (S.me.role === 'founder') {
+    document.getElementById('upAccount').innerHTML = d.rows.map(r =>
+      `<option value="${esc(r.account_id)}">${esc(r.brand)} — ${esc(r.account_id)}</option>`
+    ).join('');
+  }
+}
+
+async function sendNote() {
+  const btn = document.getElementById('noteBtn');
+  const status = document.getElementById('noteStatus');
+  const text = document.getElementById('noteText').value.trim();
+  if (!text) return;
+  btn.disabled = true; status.textContent = 'Reading…';
+  try {
+    const out = await api('/api/note', {
+      method: 'POST',
+      body: JSON.stringify({
+        account_id: document.getElementById('noteAccount').value, text,
+      }),
+    });
+    status.textContent = '';
+    renderProposals(out);
+  } catch (e) {
+    status.textContent = e.message;
+  } finally { btn.disabled = false; }
+}
+
+function renderProposals(out) {
+  const box = document.getElementById('proposals');
+  const qs = (out.questions || []).map(q => `
+    <div class="ask"><b>${esc(q.about)}</b>${esc(q.question)}</div>`).join('');
+
+  if (!out.proposals.length && !qs) {
+    box.innerHTML = `<div class="card muted">Nothing in that changes a column.</div>`;
+    return;
+  }
+
+  box.innerHTML = `
+    ${qs ? `<div class="card"><h2 style="font-size:15px">It needs to ask you</h2>
+      <p class="sub">Answer in a follow-up note rather than guessing.</p>${qs}</div>` : ''}
+    ${out.proposals.length ? `<div class="card">
+      <h2 style="font-size:15px">Proposed changes</h2>
+      <p class="sub">Pre-ticked where it is confident. Edit any value before accepting.</p>
+      ${out.proposals.map(p => `
+        <div class="prop ${p.suggested ? 'on' : ''}" id="p-${p.proposal_id}">
+          <div class="chg">
+            ${esc(p.header)}:
+            ${p.current_value ? `<span class="was">${esc(p.current_value)}</span> → ` : ''}
+            <input type="text" value="${esc(p.proposed_value)}"
+                   id="v-${p.proposal_id}"
+                   style="width:auto;display:inline-block;padding:3px 8px">
+          </div>
+          <div class="quote">“${esc(p.quote)}”</div>
+          <div class="muted" style="font-size:12.5px">
+            ${esc(p.rationale)} · confidence ${(p.confidence ?? 0).toFixed(2)}
+          </div>
+          ${p.gate_warning ? `<div class="warn"><b>Gate:</b> ${esc(p.gate_warning)}
+            <div style="margin-top:7px">
+              <input type="text" placeholder="Reason for forcing it (required)"
+                     id="o-${p.proposal_id}">
+            </div></div>` : ''}
+          <div style="margin-top:10px;display:flex;gap:7px">
+            <button class="btn sm" onclick="decide('${p.proposal_id}', true)">Accept</button>
+            <button class="btn ghost sm" onclick="decide('${p.proposal_id}', false)">Reject</button>
+            <span class="muted" id="s-${p.proposal_id}" style="align-self:center"></span>
+          </div>
+        </div>`).join('')}
+    </div>` : ''}
+    ${out.dropped && out.dropped.length ? `<div class="card">
+      <h2 style="font-size:15px">Not proposed</h2>
+      <p class="sub">Shown so the refusals are visible rather than silent.</p>
+      ${out.dropped.map(d => `<div class="muted" style="font-size:12.5px">
+        ${esc(d.field_key)} = ${esc(d.proposed_value)} — ${esc(d.why)}</div>`).join('')}
+    </div>` : ''}`;
+}
+
+async function decide(id, accept) {
+  const status = document.getElementById('s-' + id);
+  const valueEl = document.getElementById('v-' + id);
+  const overrideEl = document.getElementById('o-' + id);
+  status.textContent = '…';
+  try {
+    const out = await api('/api/proposal/' + id, {
+      method: 'POST',
+      body: JSON.stringify({
+        accept,
+        value: accept ? valueEl.value : null,
+        override_gate_reason: overrideEl ? overrideEl.value || null : null,
+      }),
+    });
+    const card = document.getElementById('p-' + id);
+    card.classList.remove('on');
+    card.style.opacity = .55;
+    status.textContent = out.status;
+  } catch (e) { status.textContent = e.message; }
+}
+
+/* ---------------------------------------------------------------- drawer */
+async function openAccount(id) {
+  const d = await api('/api/account/' + encodeURIComponent(id));
+  const a = d.account;
+  const flagRows = Object.keys(a).filter(k => /^f\d+_/.test(k) && a[k]);
+
+  const comments = subject => d.comments
+    .filter(c => c.subject_ref === subject)
+    .map(c => `<div class="quote">${esc(c.body)}
+      <div class="muted" style="font-style:normal">— ${esc(c.author)}</div></div>`).join('');
+
+  document.getElementById('drawer').innerHTML = `
+    <div style="display:flex;align-items:start;gap:12px">
+      <div style="flex:1">
+        <h2>${esc(a.brand)}</h2>
+        <p class="sub mono">${esc(a.account_id)} ·
+          <span class="pill ${esc(a.risk)}">${esc(a.risk)}</span> ${esc(a.priority)}</p>
+      </div>
+      <button class="btn ghost sm" onclick="closeDrawer()">Close</button>
+    </div>
+
+    <div class="card">
+      <dl class="kv">
+        <dt>Stage</dt><dd>${esc(a.stage)}</dd>
+        <dt>Stuck at</dt><dd>${esc(a.stuck_at ?? '')} <span class="muted">(${esc(a.stuck_with ?? 'unassigned')})</span></dd>
+        <dt>Next action</dt><dd><b>${esc(a.next_action)}</b></dd>
+        <dt>Day of trial</dt><dd>${esc(a.day_of_trial ?? '')}</dd>
+        <dt>Record confidence</dt><dd>${esc(a.record_confidence)}</dd>
+        <dt>Go-live readiness</dt><dd>${esc(a.go_live_readiness)}</dd>
+        <dt>SLA</dt><dd>${esc(a.sla)}</dd>
+      </dl>
+    </div>
+
+    ${flagRows.length ? `<div class="card">
+      <h2 style="font-size:15px">Flags</h2>
+      <p class="sub">Each one is computed. The comment beneath it is not.</p>
+      ${flagRows.map(k => `
+        <div style="margin-bottom:11px">
+          <span class="flag">${esc(a[k])}</span>
+          <span class="muted mono" style="font-size:11.5px">${esc(k)}</span>
+          ${comments(k)}
+          <div style="margin-top:6px;display:flex;gap:7px">
+            <input type="text" id="c-${esc(k)}" placeholder="Explain this for the founder">
+            <button class="btn ghost sm"
+              onclick="addComment('${esc(a.account_id)}','flag','${esc(k)}')">Add</button>
+          </div>
+        </div>`).join('')}
+    </div>` : ''}
+
+    ${d.overrides.length ? `<div class="card">
+      <h2 style="font-size:15px">Gates forced</h2>
+      ${d.overrides.map(o => `<div class="quote">${esc(o.reason)}
+        <div class="muted" style="font-style:normal">${esc(o.gate)} — ${esc(o.author)}</div>
+      </div>`).join('')}
+    </div>` : ''}
+
+    <div class="card">
+      <h2 style="font-size:15px">History</h2>
+      <p class="sub">${d.history.length} recorded changes. Nothing was overwritten.</p>
+      <table><tbody>${d.history.slice(0, 40).map(h => `
+        <tr>
+          <td style="white-space:nowrap">${esc(h.header)}</td>
+          <td><b>${esc(h.value ?? '—')}</b>
+            ${h.note ? `<div class="quote">${esc(h.note)}</div>` : ''}</td>
+          <td class="muted" style="white-space:nowrap">
+            ${esc(h.source)}${h.author ? ' · ' + esc(h.author) : ''}
+            <div class="mono">seq ${esc(h.seq)}</div>
+          </td>
+        </tr>`).join('')}</tbody></table>
+    </div>`;
+  document.getElementById('drawer').classList.remove('hide');
+  document.getElementById('backdrop').classList.remove('hide');
+}
+
+function closeDrawer() {
+  document.getElementById('drawer').classList.add('hide');
+  document.getElementById('backdrop').classList.add('hide');
+}
+
+async function addComment(account, type, ref) {
+  const el = document.getElementById('c-' + ref);
+  if (!el.value.trim()) return;
+  await api('/api/comment', {
+    method: 'POST',
+    body: JSON.stringify({ account_id: account, subject_type: type,
+                           subject_ref: ref, body: el.value.trim() }),
+  });
+  openAccount(account);
+}
+
+/* ---------------------------------------------------------------- playbook */
+async function playbook() {
+  const v = document.getElementById('view');
+  const d = await api('/api/playbook');
+  v.innerHTML = `
+    <h2>Playbook</h2>
+    <p class="sub">The rules the system enforces. Editing a row here changes
+      behaviour — it is data, not code.</p>
+    <div class="card">
+      <h2 style="font-size:15px">Gates</h2>
+      <p class="sub">A downstream field cannot be set while its gate is unsatisfied.</p>
+      <table>
+        <thead><tr><th>Gate</th><th>Nothing downstream until</th>
+          <th>Held by</th><th>SLA</th></tr></thead>
+        <tbody>${d.gates.map(g => `<tr>
+          <td><b>${esc(g.gate)}</b></td><td>${esc(g.requires)}</td>
+          <td>${esc(g.held_by)}</td><td>${esc(g.sla_hours)}h</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2 style="font-size:15px">Escalation ladder</h2>
+      <p class="sub">Twelve rungs, in the order a rung does damage if nobody
+        touches it. Ten are detected by a computed flag and open themselves;
+        the two a person reports are raised by hand on the Escalations tab.</p>
+      <table>
+        <thead><tr><th>Rung</th><th>Trigger</th><th>Goes to</th>
+          <th>Resolves to</th><th>When</th></tr></thead>
+        <tbody>${d.escalations.map(e => `<tr>
+          <td><span class="rung">${esc(e.rung ?? '')}</span></td>
+          <td><b>${esc(e.label || e.trigger_key)}</b>
+            <div class="muted" style="font-size:11.5px">${esc(e.why || '')}</div></td>
+          <td>${esc(e.routes_to)}</td>
+          <td class="mono muted">${esc((e.assign_rule || '').replace(/_/g, ' '))}</td>
+          <td class="muted">${esc(e.due_within)}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2 style="font-size:15px">Communication cadence</h2>
+      <table>
+        <thead><tr><th>Rule</th><th>Frequency</th><th>Contains</th></tr></thead>
+        <tbody>${(d.cadence || []).map(c => `<tr>
+          <td><b>${esc(c.rule)}</b></td><td>${esc(c.frequency)}</td>
+          <td class="muted">${esc(c.contains || '')}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2 style="font-size:15px">Step owners</h2>
+      <table><tbody>${d.step_owners.map(s => `<tr>
+        <td>${esc(s.step)}</td><td class="muted">${esc(s.owner)}</td>
+        </tr>`).join('')}</tbody></table>
+    </div>`;
+}
+
+/* ---------------------------------------------------------------- admin */
+async function admin() {
+  const v = document.getElementById('view');
+  const [people, pb] = await Promise.all([api('/api/people'), api('/api/playbook')]);
+  const oms = people.rows.filter(p => p.role === 'onboarding_manager');
+  const sales = people.rows.filter(p => p.role === 'sales_poc');
+
+  v.innerHTML = `
+    <h2>Admin</h2>
+    <p class="sub">Add an account and assign it. The row appears everywhere at once.</p>
+    <div class="card">
+      <h2 style="font-size:15px">New account</h2>
+      <div class="row three">
+        <div><label>Account ID</label><input type="text" id="n_id" placeholder="BS-TRIAL-061"></div>
+        <div><label>Brand</label><input type="text" id="n_brand"></div>
+        <div><label>Trial start</label><input type="date" id="n_start"></div>
+      </div>
+      <div class="row three">
+        <div><label>Segment</label><select id="n_segment">
+          <option>SMB</option><option>Mid Market</option><option>Enterprise</option>
+        </select></div>
+        <div><label>Plan</label><select id="n_plan">
+          <option>Omnichannel</option><option>Omnichannel + AI</option>
+          <option>Marketing Only</option><option>Support Only</option>
+        </select></div>
+        <div><label>Plan value</label><input type="text" id="n_value" placeholder="45000"></div>
+      </div>
+      <div class="row two">
+        <div><label>Onboarding manager</label><select id="n_om">
+          ${oms.map(o => `<option>${esc(o.full_name)}</option>`).join('')}
+        </select></div>
+        <div><label>Sales POC</label><select id="n_sales">
+          <option value="">—</option>
+          ${sales.map(o => `<option>${esc(o.full_name)}</option>`).join('')}
+        </select></div>
+      </div>
+      <button class="btn" onclick="createAccount()">Create</button>
+      <span class="muted" style="margin-left:10px" id="n_status"></span>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:15px">On-call rota</h2>
+      <p class="sub">Four rungs of the ladder route to the on-call desk. With
+        nobody on, they fall back to the founder, which is the state the
+        ladder exists to end.</p>
+      <div class="row three">
+        <div><label>Person</label><select id="oc_user">
+          ${people.rows.map(o => `<option value="${esc(o.user_id)}">${esc(o.full_name)} · ${esc(o.role.replace(/_/g, ' '))}</option>`).join('')}
+        </select></div>
+        <div><label>From</label><input type="date" id="oc_from"></div>
+        <div><label>To</label><input type="date" id="oc_to"></div>
+      </div>
+      <button class="btn" onclick="setOnCall()">Put on call</button>
+      <span class="muted" style="margin-left:10px" id="oc_status"></span>
+      <table style="margin-top:14px">
+        <thead><tr><th>Person</th><th>From</th><th>To</th><th></th></tr></thead>
+        <tbody>${(pb.on_call || []).map(o => `<tr>
+          <td>${esc(o.full_name)}</td>
+          <td>${esc(String(o.starts_on))}</td>
+          <td>${esc(String(o.ends_on))}</td>
+          <td>${o.current ? '<span class="pill Green">on call</span>' : ''}</td>
+          </tr>`).join('') || '<tr><td colspan="4" class="muted">Nobody has ever been on call.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:15px">People</h2>
+      <table>
+        <thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Accounts</th></tr></thead>
+        <tbody>${people.rows.map(p => `<tr>
+          <td>${esc(p.full_name)}</td>
+          <td class="muted">${esc(p.role.replace(/_/g, ' '))}</td>
+          <td class="mono muted">${esc(p.email)}</td>
+          <td>${esc(p.accounts)}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+
+  document.getElementById('oc_from').value = S.me.clock;
+  document.getElementById('oc_to').value = S.me.clock;
+}
+
+async function setOnCall() {
+  const g = id => document.getElementById(id).value;
+  const s = document.getElementById('oc_status');
+  s.textContent = 'Saving…';
+  try {
+    await api('/api/oncall', { method: 'POST', body: JSON.stringify({
+      user_id: g('oc_user'), starts_on: g('oc_from'), ends_on: g('oc_to') }) });
+    admin();
+  } catch (e) { s.textContent = e.message; }
+}
+
+async function createAccount() {
+  const g = id => document.getElementById(id).value.trim();
+  const status = document.getElementById('n_status');
+  status.textContent = 'Creating…';
+  try {
+    const out = await api('/api/accounts', {
+      method: 'POST',
+      body: JSON.stringify({
+        account_id: g('n_id'), brand: g('n_brand'), segment: g('n_segment'),
+        plan: g('n_plan'), plan_value: g('n_value'), trial_start: g('n_start'),
+        internal_owner: g('n_om'), sales_poc: g('n_sales') || null,
+      }),
+    });
+    status.textContent = `${out.account_id} created · ${out.fields_set.length} fields set`;
+  } catch (e) { status.textContent = e.message; }
+}
+
+/* ---------------------------------------------------------------- boot */
+document.getElementById('password')
+  .addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
+
+const saved = sessionStorage.getItem('tok');
+if (saved) { S.token = saved; start().catch(() => sessionStorage.removeItem('tok')); }
+</script>
+</body>
+</html>

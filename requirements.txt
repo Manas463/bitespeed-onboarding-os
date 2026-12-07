@@ -1,0 +1,29 @@
+# Pinned to the versions this was built and tested against on 2026-12-07.
+# Nothing here floats: an unpinned requirement means the thing you deploy in
+# three months is not the thing you tested, and google-genai in particular
+# moves fast enough for that to matter.
+#
+# To move a version deliberately: change it here, run the two verification
+# scripts in docs/HANDOVER.md section 11, then commit.
+
+# Core
+google-genai==3.7.0
+psycopg[binary,pool]==3.3.9
+psycopg-pool==3.3.3
+pydantic==2.14.4
+python-dotenv==1.2.4
+openpyxl==3.1.5
+
+# Google Sheets
+google-api-python-client==2.203.0
+google-auth==2.63.3
+
+# Web app
+fastapi==0.165.2
+uvicorn==0.55.0
+python-multipart==0.0.34
+httpx==0.29.0
+
+# File ingestion (founder only)
+pymupdf==2.2
+python-docx==1.2.0

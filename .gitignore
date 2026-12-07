@@ -1,0 +1,21 @@
+# Secrets. SUPABASE_DB_URL carries the database password and GEMINI_API_KEY
+# is a live key, so this file never leaves the machine it was written on.
+# .env.example is committed instead: the same keys with the values removed.
+.env
+*.pem
+*service-account*.json
+
+# Local environment
+.venv/
+__pycache__/
+*.py[cod]
+.cache/
+
+# Editor and OS noise
+.DS_Store
+.idea/
+.vscode/
+
+# Working data. The tracker source is the customer's, not the repo's.
+data/*.xlsx
+data/*.csv

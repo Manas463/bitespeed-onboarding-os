@@ -1,0 +1,57 @@
+# Render blueprint. Infrastructure as a file rather than as a sequence of
+# clicks somebody has to remember.
+#
+# Every secret below is `sync: false`, which means Render asks for the value
+# once in the dashboard and stores it there. No value is ever written into
+# this file, because this file is committed and those values are a live
+# database password and live API keys.
+services:
+  - type: web
+    name: bitespeed-onboarding-os
+    runtime: python
+    plan: free
+    region: singapore            # closest to the Supabase project; every
+                                 # request makes at least one round trip to
+                                 # it, so the distance is the latency
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      # Required. The app refuses to start without the first one.
+      - key: SUPABASE_DB_URL     # session pooler, port 5432, not 6543
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+
+      # The sheet. Leave unset to run without it; the app works, Sync sheet
+      # is the only thing that will not.
+      - key: GOOGLE_SA_JSON
+        sync: false
+      - key: SHEET_ID
+        sync: false
+      - key: SHEET_TAB
+        value: Account Tracker
+
+      # Settled choices, not secrets, so they live here where they can be
+      # read and reviewed.
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_EMBED_MODEL
+        value: gemini-embedding-001
+      - key: EMBED_DIM
+        value: "3072"
+
+      # One worker holding at most five Supabase connections. The session
+      # pooler's ceiling is shared with migrations, scripts and the SQL
+      # editor, so this service does not get to take all of it.
+      - key: DB_POOL_MIN
+        value: "1"
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: PYTHON_VERSION
+        value: 3.14.5
