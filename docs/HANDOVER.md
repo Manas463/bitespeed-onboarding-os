@@ -72,9 +72,16 @@ deliberate difference, documented in [DEVIATIONS.md](DEVIATIONS.md) #1.
 
 ## 4. Where the rules live
 
-All authorisation and all gating is **in SQL**. There is deliberately no
-`if role == ...` anywhere in the API. The API's job is to carry a user id to
-these functions and render what comes back.
+All scoping and all gating is **in SQL**. Which accounts a person may see,
+and which fields they may write, is never decided in Python. The API's job
+is to carry a user id to these functions and render what comes back.
+
+There is one role check in Python, `founder_only` in `app/main.py`, gating
+four admin endpoints. It is a coarse door, not a scoping rule. Remove it
+and those endpoints become reachable by anyone signed in, but every row
+they return is still filtered by the functions below, so nobody sees an
+account that was not theirs. That is the test of whether authorisation
+really lives in the database, and it passes.
 
 | function | what it decides |
 |---|---|

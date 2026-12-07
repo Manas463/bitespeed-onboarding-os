@@ -1,10 +1,14 @@
 """
 The web app. One engine, three doors: this, the CLI, and later the sheet.
 
-There is deliberately no `if role == ...` anywhere below. Scoping happens in
-SQL, in fn_authorized_accounts and fn_write_refusal, so a bug here cannot
-widen what somebody sees. The API's job is to carry a user id to those
-functions and render what comes back.
+Which accounts you may see, and which fields you may write, are decided in
+SQL: fn_authorized_accounts and fn_write_refusal. A bug here cannot widen
+what somebody sees, because this layer was never the thing deciding. Its
+job is to carry a user id to those functions and render what comes back.
+
+The one exception is founder_only below, a coarse gate on four admin
+endpoints. It is not a scoping rule: remove it and those endpoints open up,
+but every row they return is still filtered by the SQL above.
 """
 from __future__ import annotations
 
